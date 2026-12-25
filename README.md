@@ -109,10 +109,15 @@ void loop() { display.update(); }    // keeps the link alive and sends changed t
 | `begin(dePin = PA1)` | set up USART2 and the direction pin |
 | `update()` | **call from `loop()` often**; polls, handshakes, sends changed rows, advances scrolling; blocks a few ms per call |
 | `linked()`, `waitForLink(ms)` | link state |
-| `clear()` | blank both rows |
+| `clear()` | blank both rows of text; the triangles stay as they are |
+| `clearRow(row)` | blank only the top (0) or bottom (1) row, and stop its scroll / animation / blinking; the other row and the triangles are not touched |
+| `clearAll()` | blank both rows **and** switch off all 20 triangles |
 | `setCursor(row, col)` | row 0-1, column 0-19 |
-| `print(...)`, `println(...)` | normal Arduino printing, `\n` moves to the next row |
-| `printAt(row, col, text)`, `printCentered(row, text)` | positioned text |
+| `print(...)`, `println(...)` | normal Arduino printing, `\n` moves to the next row. **Overwrites automatically:** the rest of the row after the text is filled with spaces, so shorter text never leaves old characters behind |
+| `printAt(row, col, text)` | text at any position, same automatic overwrite: everything to the right of the text is blanked |
+| `setAutoPad(false)` | turn the automatic overwrite off (then only the characters you print are replaced) |
+| `printLeft(row, text)`, `printCentered(row, text)`, `printRight(row, text)` | align a whole row (the rest of the row is blanked, so no old characters are left over); `printAt` stays available for exact placement |
+| `printField(row, col, width, text)` | write text into a fixed-width field and pad with blanks, so a shorter value never leaves old characters behind. Unlike `printAt` it touches only its own `width` characters, so use it for a partial update next to other text on the same row (a number in a corner, say) |
 | `scroll(row, text, ms, mode)`, `stopScroll(row)` | non-blocking scrolling for text longer than 20 characters (up to 80); mode `SCROLL_LOOP` or `SCROLL_BOUNCE` |
 | `setScrollSpeed(row, ms)`, `setScrollHold(row, ms)`, `pauseScroll(row)`, `resumeScroll(row)` | change speed, wait at the start / ends, pause |
 | `blinkRow(row, ms)`, `blink(row, col, len, ms)`, `stopBlink(row)`, `setBlinkInterval(row, ms)` | blinking text; keeps blinking when the text changes |
@@ -150,7 +155,9 @@ Run `examples/TriangleWalk`; if the order is wrong, edit `TRI_MAP` in `src/M202M
 `display.pollSerial(Serial)` in `loop()` runs one command per line (rows are 0 and 1):
 
 ```
-TOP=text  BOT=text  CLR  AT=row,col,text
+TOP=text  BOT=text  AT=row,col,text  LEFT=row,text  RIGHT=row,text  CENTER=row,text
+FIELD=row,col,width,text
+CLR  CLRTOP  CLRBOT  CLR=row  CLRALL      (CLR* clears text only; CLRALL also clears the triangles)
 SCROLL=row,ms,text  BOUNCE=row,ms,text  SPEED=row,ms  HOLD=row,ms  PAUSE=row  RESUME=row  STOP=row
 BLINK=row[,ms]  BLINK=row,col,len[,ms]  NOBLINK=row
 ANIM=row,TYPE|WIPE|REVEAL,ms,text   ANIMC=... (centered)   STARTUP=line1,line2

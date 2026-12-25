@@ -1,7 +1,12 @@
 // Control the display from the Serial Monitor (115200, line ending "Newline").
 // Type HELP to see all commands. Examples:
-//   TOP=hello world                 BOT=second row            CLR
+//   TOP=hello world                 BOT=second row
+//   CLR                             clears both rows of text (triangles stay)
+//   CLRTOP   CLRBOT   CLR=0   CLR=1  clears only one row
+//   CLRALL                          clears text AND all triangles
+//   FIELD=row,col,width,text        writes text into a fixed-width field, padding with blanks
 //   AT=0,7,HELLO                    text at row 0, column 7   (rows are 0 and 1)
+//   LEFT=0,text   RIGHT=0,text   CENTER=0,text      align a whole row; AT= places text anywhere
 //   SCROLL=0,150,A LONG MESSAGE THAT DOES NOT FIT ON ONE ROW
 //   BOUNCE=1,120,ANOTHER LONG MESSAGE THAT RUNS THERE AND BACK
 //   SPEED=0,80   HOLD=0,1000   PAUSE=0   RESUME=0   STOP=0

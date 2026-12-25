@@ -115,18 +115,35 @@ bool M202MD08A::waitForLink(uint32_t timeoutMs) {
   return _linked;
 }
 
-void M202MD08A::clear() {
-  for (uint8_t r = 0; r < 2; r++) {
-    for (uint8_t c = 0; c < 20; c++) _buf[r][c] = ' ';
-    _dirty[r] = true;
-    _scrolling[r] = false;
-    _scrollPaused[r] = false;
-    _anim[r] = false;
-    _blinkOn[r] = false;
-    _blinkVisible[r] = true;
-  }
-  _row = 0;
+void M202MD08A::clearRow(uint8_t row) {
+  if (row > 1) return;
+  for (uint8_t i = 0; i < 20; i++) _buf[row][i] = ' ';
+  _dirty[row] = true;
+  _scrolling[row] = false;
+  _scrollPaused[row] = false;
+  _anim[row] = false;
+  _blinkOn[row] = false;
+  _blinkVisible[row] = true;
+  _row = row;
   _col = 0;
+}
+
+void M202MD08A::clear() {
+  clearRow(1);
+  clearRow(0);                                   // cursor ends at row 0, column 0
+}
+
+void M202MD08A::clearAll() {
+  clear();
+  clearTriangles();
+}
+
+void M202MD08A::printField(uint8_t row, uint8_t col, uint8_t width, const char *text) {
+  if (row > 1 || col > 19) return;
+  if (col + width > 20) width = 20 - col;
+  uint8_t len = strlen(text);
+  setCursor(row, col);
+  for (uint8_t i = 0; i < width; i++) write(i < len ? (uint8_t)text[i] : ' ');
 }
 
 void M202MD08A::setCursor(uint8_t row, uint8_t col) {
@@ -147,6 +164,22 @@ size_t M202MD08A::write(uint8_t c) {
   return 1;
 }
 
+void M202MD08A::padRow() {
+  if (!_autoPad || _col >= 20) return;
+  for (uint8_t i = _col; i < 20; i++) {
+    if (_buf[_row][i] != ' ') { _buf[_row][i] = ' '; _dirty[_row] = true; }
+  }
+}
+
+size_t M202MD08A::write(const uint8_t *b, size_t n) {
+  for (size_t i = 0; i < n; i++) {
+    if (b[i] == '\n') padRow();                 // finish the line we are leaving
+    write(b[i]);
+  }
+  if (n == 0 || b[n - 1] != '\n') padRow();      // blank whatever is left to the right of the text
+  return n;
+}
+
 void M202MD08A::printAt(uint8_t row, uint8_t col, const char *text) {
   setCursor(row, col);
   print(text);
@@ -158,6 +191,21 @@ void M202MD08A::printCentered(uint8_t row, const char *text) {
   uint8_t start = (20 - len) / 2;
   setCursor(row, 0);
   for (uint8_t i = 0; i < 20; i++) write((i >= start && i < start + len) ? (uint8_t)text[i - start] : ' ');
+}
+
+void M202MD08A::printLeft(uint8_t row, const char *text) {
+  uint8_t len = strlen(text);
+  if (len > 20) len = 20;
+  setCursor(row, 0);
+  for (uint8_t i = 0; i < 20; i++) write(i < len ? (uint8_t)text[i] : ' ');
+}
+
+void M202MD08A::printRight(uint8_t row, const char *text) {
+  uint8_t len = strlen(text);
+  if (len > 20) len = 20;
+  uint8_t start = 20 - len;
+  setCursor(row, 0);
+  for (uint8_t i = 0; i < 20; i++) write(i >= start ? (uint8_t)text[i - start] : ' ');
 }
 
 void M202MD08A::scroll(uint8_t row, const char *text, uint16_t intervalMs, ScrollMode mode) {
@@ -722,11 +770,35 @@ bool M202MD08A::command(const char *s, Print *reply) {
     for (uint8_t i = 0; i < 20; i++) write(t[0] ? *t++ : ' ');     // pads the row
     return true;
   }
-  if (!strcasecmp(s, "CLR")) { clear(); return true; }
+  if (!strcasecmp(s, "CLR")) { clear(); return true; }                 // both rows of text; triangles stay
+  if (!strcasecmp(s, "CLRTOP")) { clearRow(0); return true; }
+  if (!strcasecmp(s, "CLRBOT")) { clearRow(1); return true; }
+  if (!strcasecmp(s, "CLRALL")) { clearAll(); return true; }           // text AND triangles
+  if (!strncasecmp(s, "CLR=", 4)) {                                    // one row
+    int row = atoi(s + 4);
+    if (row < 0 || row > 1 || (s[4] != '0' && s[4] != '1')) { say(reply, "CLR=row   (row 0 or 1), or CLR / CLRTOP / CLRBOT / CLRALL"); return false; }
+    clearRow(row);
+    return true;
+  }
+  if (!strncasecmp(s, "LEFT=", 5) || !strncasecmp(s, "RIGHT=", 6) || !strncasecmp(s, "CENTER=", 7)) {
+    char k = s[0] | 0x20;                                       // 'l', 'r' or 'c'
+    n = parseNums(s + (k == 'l' ? 5 : k == 'r' ? 6 : 7), v, 1, &rest);
+    if (n != 1 || rest[-1] != ',' || v[0] < 0 || v[0] > 1) { say(reply, "LEFT=row,text  RIGHT=row,text  CENTER=row,text   (row 0 or 1)"); return false; }
+    if (k == 'l') printLeft(v[0], rest);
+    else if (k == 'r') printRight(v[0], rest);
+    else printCentered(v[0], rest);
+    return true;
+  }
   if (!strncasecmp(s, "AT=", 3)) {
     n = parseNums(s + 3, v, 2, &rest);
-    if (n != 2 || rest[-1] != ',' || v[0] < 0 || v[0] > 1) { say(reply, "AT=row,col,text   (row 0 or 1)"); return false; }
+    if (n != 2 || rest[-1] != ',' || v[0] < 0 || v[0] > 1) { say(reply, "AT=row,col,text   (row 0 or 1; blanks the rest of the row)"); return false; }
     printAt(v[0], v[1], rest);
+    return true;
+  }
+  if (!strncasecmp(s, "FIELD=", 6)) {
+    n = parseNums(s + 6, v, 3, &rest);
+    if (n != 3 || rest[-1] != ',' || v[0] < 0 || v[0] > 1 || v[1] < 0 || v[1] > 19 || v[2] < 1) { say(reply, "FIELD=row,col,width,text   (row 0 or 1)"); return false; }
+    printField(v[0], v[1], v[2], rest);
     return true;
   }
 
@@ -819,7 +891,7 @@ bool M202MD08A::command(const char *s, Print *reply) {
   }
 
   if (!strcasecmp(s, "HELP") || !strcmp(s, "?")) {
-    say(reply, "TOP=text BOT=text CLR AT=row,col,text");
+    say(reply, "TOP=text BOT=text CLR CLRTOP CLRBOT CLRALL CLR=row FIELD=row,col,width,text AT=row,col,text  LEFT=row,text RIGHT=row,text CENTER=row,text");
     say(reply, "SCROLL=row,ms,text BOUNCE=row,ms,text SPEED=row,ms HOLD=row,ms PAUSE=row RESUME=row STOP=row");
     say(reply, "BLINK=row[,ms] BLINK=row,col,len[,ms] NOBLINK=row");
     say(reply, "ANIM=row,TYPE|WIPE|REVEAL,ms,text  (ANIMC= centered)  STARTUP=line1,line2");

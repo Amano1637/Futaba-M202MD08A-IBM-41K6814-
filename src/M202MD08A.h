@@ -41,12 +41,25 @@ public:
   void setStatusLed(uint8_t pin, bool activeLow = true);         // another pin; Black Pill LED is active low
 
   // ---- text ----
-  void clear();                                   // both rows blank, cursor to 0,0
+  void clear();                                   // both rows blank, cursor to 0,0 (triangles stay as they are)
+  void clearRow(uint8_t row);                     // only this row (0 = top, 1 = bottom); also stops its scroll/animation/blink; triangles stay
+  void clearAll();                                // both rows AND all 20 triangles
   void setCursor(uint8_t row, uint8_t col);       // row 0..1, col 0..19
   void printAt(uint8_t row, uint8_t col, const char *text);
   void printCentered(uint8_t row, const char *text);   // overwrites the whole row
-  size_t write(uint8_t c) override;               // so print(), println(), print(12.5) work
+  void printLeft(uint8_t row, const char *text);       // text at the left edge, rest of the row blank
+  void printRight(uint8_t row, const char *text);      // text at the right edge, rest of the row blank
+  // Text in a fixed field of `width` characters starting at col; shorter text is padded with spaces,
+  // so no characters of an older, longer text are left over (good for clocks and numbers).
+  void printField(uint8_t row, uint8_t col, uint8_t width, const char *text);
+  size_t write(uint8_t c) override;               // one character at the cursor, nothing else is touched
+  size_t write(const uint8_t *buf, size_t n) override;   // used by print() / println() / printAt(): see setAutoPad
   using Print::write;
+  // Automatic overwrite (on by default): after print("text") or printAt(row, col, "text") the rest of that
+  // row, from the end of the text to column 19, is filled with spaces, so a shorter text never leaves old
+  // characters behind. The cursor stays right after the text. setAutoPad(false) gives the old behaviour
+  // (only the characters you print are replaced). printField() always pads just its own field.
+  void setAutoPad(bool on) { _autoPad = on; }
   // '\n' moves to the start of the next row
 
   // ---- scrolling (non-blocking) ----
@@ -142,6 +155,8 @@ private:
   char     _buf[2][20];
   bool     _dirty[2];
   uint8_t  _row = 0, _col = 0;
+  bool     _autoPad = true;
+  void     padRow();
 
   uint32_t _triMask = 0;
   bool     _triDirty = false;
