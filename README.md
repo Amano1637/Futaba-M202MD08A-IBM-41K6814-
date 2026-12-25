@@ -131,7 +131,7 @@ void loop() { display.update(); }    // keeps the link alive and sends changed t
 | `sendRaw(data, n)` | one information frame, for experiments |
 | `setDebug(&Serial)` | link messages |
 
-Character codes 0x80-0x87 are Greek capitals on the display's built-in character set.
+See [Character set](#character-set) for the characters that are known to work.
 
 ## Examples
 
@@ -140,6 +140,8 @@ Character codes 0x80-0x87 are Greek capitals on the display's built-in character
 * `EffectsDemo` - runs through blinking, animations and scroll modes by itself
 * `SerialConsole` - control everything from the Serial Monitor, type `HELP`
 * `TriangleWalk` - lights the 20 triangles one at a time, with their number on the display
+* `CharMap` - shows character codes 0x20-0xFF, 20 per page, so you can see what your display has
+  (serial keys `n` / `p` / `a`)
 * `ProtocolExplorer` - the reverse-engineering tool, kept on purpose: it tries 96 handshake variants and
   has the command sweeps that found the triangle marks. Start here if your board revision does not link.
 
@@ -192,10 +194,18 @@ TRION=n  TRIOFF=n  TRIALL  TRICLR  TRI=n,0|1  TRIMASK=hex  RAW=hex bytes  HELP
 
 See [`docs/protocol-notes.md`](docs/protocol-notes.md).
 
-## Help wanted
+## Character set
 
-* Does it work on your board? Please open an issue with your board revision (printed on the PCB, ours is
-  REV.B), what you see, and the Serial Monitor output with `display.setDebug(&Serial)` on.
+What is verified on a real display (REV.B):
+
+* ASCII text, codes 0x20-0x7E, as used by all examples.
+* Codes 0x00-0x07 are the user-defined characters (`createChar`).
+* Codes 0x80-0x87 are Greek capitals: A B G D E Z H Th (`Α Β Γ Δ Ε Ζ Η Θ`).
+* Codes 0x08-0x1F are turned into `?` by the library.
+
+The rest of the built-in table (0x88-0xFF and anything in 0x7F) has **not** been mapped yet. The `CharMap`
+example shows 20 codes per page with the code range on the bottom row; if you photograph the pages you can
+add the missing table here (open an issue or a pull request).
 
 ## Feedback
 
