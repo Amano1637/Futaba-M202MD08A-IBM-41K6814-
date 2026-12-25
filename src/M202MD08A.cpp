@@ -874,7 +874,15 @@ bool M202MD08A::command(const char *s, Print *reply) {
     return true;
   }
   if (!strncasecmp(s, "TRIMASK=", 8)) { setTriangles(strtoul(s + 8, nullptr, 16)); return true; }
-  if (!strcasecmp(s, "TRICLR")) { clearTriangles(); return true; }
+  if (!strcasecmp(s, "TRICLR") || !strcasecmp(s, "TRIOFFALL")) { allTrianglesOff(); return true; }
+  if (!strcasecmp(s, "TRIALL")) { allTrianglesOn(); return true; }
+  if (!strncasecmp(s, "TRION=", 6) || !strncasecmp(s, "TRIOFF=", 7)) {
+    bool on = (s[3] == 'O' || s[3] == 'o') && (s[4] == 'N' || s[4] == 'n');
+    int t = atoi(s + (on ? 6 : 7));
+    if (t < 1 || t > 20) { say(reply, "TRION=n or TRIOFF=n   (n = 1..20)"); return false; }
+    setTriangle(t, on);
+    return true;
+  }
 
   // ---- raw frame ----
   if (!strncasecmp(s, "RAW=", 4)) {
@@ -895,7 +903,7 @@ bool M202MD08A::command(const char *s, Print *reply) {
     say(reply, "SCROLL=row,ms,text BOUNCE=row,ms,text SPEED=row,ms HOLD=row,ms PAUSE=row RESUME=row STOP=row");
     say(reply, "BLINK=row[,ms] BLINK=row,col,len[,ms] NOBLINK=row");
     say(reply, "ANIM=row,TYPE|WIPE|REVEAL,ms,text  (ANIMC= centered)  STARTUP=line1,line2");
-    say(reply, "TRI=n,0|1 TRIMASK=hex TRICLR RAW=hex bytes");
+    say(reply, "TRION=n TRIOFF=n TRIALL TRICLR TRI=n,0|1 TRIMASK=hex RAW=hex bytes");
     return true;
   }
   say(reply, "unknown command, send HELP");

@@ -44,4 +44,9 @@ printRight	KEYWORD2
 clearRow	KEYWORD2
 clearAll	KEYWORD2
 printField	KEYWORD2
+triangleOn	KEYWORD2
+triangleOff	KEYWORD2
+allTrianglesOn	KEYWORD2
+allTrianglesOff	KEYWORD2
+triangle	KEYWORD2
 setAutoPad	KEYWORD2

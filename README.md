@@ -125,7 +125,8 @@ void loop() { display.update(); }    // keeps the link alive and sends changed t
 | `startupAnimation(line1, line2)` | triangles run across and fill, line 1 typed, line 2 revealed, triangles flash (blocks about 4 s) |
 | `statusLed(bool)`, `setStatusLed(pin, activeLow)` | the Black Pill LED (PC13): fast blinking while the display is not linked or stops answering (switched off, cable unplugged), a short flash every second when linked; on by default |
 | `pollSerial(Serial)`, `command("BLINK=0,500")` | control the display with text commands from a PC, see below |
-| `setTriangle(n, on)`, `setTriangles(mask)`, `clearTriangles()` | the 20 triangle marks under row 2, n = 1..20 from the left (verified on hardware) |
+| `triangleOn(n)`, `triangleOff(n)`, `setTriangle(n, on)`, `triangle(n)` | the 20 triangle marks under row 2, n = 1..20 from the left; `triangle(n)` tells if one is on |
+| `setTriangles(mask)`, `allTrianglesOn()`, `allTrianglesOff()`, `clearTriangles()` | all triangles at once (mask bit 0 = triangle 1 ... bit 19 = triangle 20) |
 | `createChar(index, rows[7])` | user character 0-7, shown with character codes 0-7 |
 | `sendRaw(data, n)` | one information frame, for experiments |
 | `setDebug(&Serial)` | link messages |
@@ -144,11 +145,18 @@ Character codes 0x80-0x87 are Greek capitals on the display's built-in character
 
 ## Triangle marks
 
-Command `0x21` (found with `ROWSWEEP` and `TRISTEP`, tested on a REV.B board): the frame data is
-`21, A, B, C, D, ...` followed by padding to 23 bytes and the sum of the 20 data bytes. Verified:
-A bit 1 = triangle 1, A bit 0 = triangle 2, B lights triangles 3-10, C lights 11-12, D lights 13-20,
-everything after D is ignored, and all-zero turns them off. **Verified:** the leftmost triangle in each group is the highest bit, like in A.
-Run `examples/TriangleWalk`; if the order is wrong, edit `TRI_MAP` in `src/M202MD08A.cpp`.
+There is one triangle under each of the 20 character cells of line 2. Command `0x21` (found with the
+sweeps in `ProtocolExplorer`, tested on a REV.B board): the frame data is `21, A, B, C, D, ...` followed
+by padding to 23 bytes and the sum of the 20 data bytes. A bit 1 = triangle 1, A bit 0 = triangle 2,
+B lights triangles 3-10, C lights 11-12, D lights 13-20, everything after D is ignored, and all-zero turns
+them off. In each byte the leftmost triangle is the highest bit (verified with `examples/TriangleWalk`).
+
+The checksum is the 8-bit sum of the 20 bytes **after** the `A` byte (so `RAW=21 03 FF*20` ends in `EC`).
+This is verified on the real display; including `A` in the sum does not work.
+
+Triangles are independent of text: `clear()`, `clearRow()` and every print call leave them alone.
+Use `triangleOn(n)` / `triangleOff(n)` for one mark, `allTrianglesOn()` / `allTrianglesOff()` for all,
+and `clearAll()` if you want text and triangles gone together.
 
 ## Serial commands
 
@@ -161,7 +169,7 @@ CLR  CLRTOP  CLRBOT  CLR=row  CLRALL      (CLR* clears text only; CLRALL also cl
 SCROLL=row,ms,text  BOUNCE=row,ms,text  SPEED=row,ms  HOLD=row,ms  PAUSE=row  RESUME=row  STOP=row
 BLINK=row[,ms]  BLINK=row,col,len[,ms]  NOBLINK=row
 ANIM=row,TYPE|WIPE|REVEAL,ms,text   ANIMC=... (centered)   STARTUP=line1,line2
-TRI=n,0|1  TRIMASK=hex  TRICLR  RAW=hex bytes  HELP
+TRION=n  TRIOFF=n  TRIALL  TRICLR  TRI=n,0|1  TRIMASK=hex  RAW=hex bytes  HELP
 ```
 
 ## Not supported

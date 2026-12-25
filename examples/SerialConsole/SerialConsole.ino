@@ -15,7 +15,7 @@
 //   NOBLINK=0
 //   ANIM=0,TYPE,70,Typewriter       also WIPE and REVEAL; ANIMC= centers the text
 //   STARTUP=M202MD08A,READY         startup animation
-//   TRI=5,1   TRIMASK=FFFFF   TRICLR     triangle marks
+//   TRION=5   TRIOFF=5   TRIALL   TRICLR   TRI=5,1   TRIMASK=FFFFF     triangle marks
 //   RAW=82 28 41 ...                send hex bytes as one frame (experiments)
 #include <M202MD08A.h>
 

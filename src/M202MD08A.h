@@ -105,6 +105,11 @@ public:
   void setTriangle(uint8_t n, bool on);
   void setTriangles(uint32_t mask);           // bit 0 = triangle 1 ... bit 19 = triangle 20
   void clearTriangles() { setTriangles(0); }
+  void triangleOn(uint8_t n)  { setTriangle(n, true); }
+  void triangleOff(uint8_t n) { setTriangle(n, false); }
+  void allTrianglesOn()  { setTriangles(0xFFFFFUL); }
+  void allTrianglesOff() { setTriangles(0); }
+  bool triangle(uint8_t n) const { return n >= 1 && n <= 20 && ((_triMask >> (n - 1)) & 1); }
 
   // User-defined character 0..7 (shown with character codes 0..7). rows: 7 bytes of 5 bits, top to bottom.
   void createChar(uint8_t index, const uint8_t rows[7]);
